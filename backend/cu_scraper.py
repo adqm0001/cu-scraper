@@ -45,10 +45,12 @@ async def login(playwright: Playwright, username: str, password: str):
     await expect(page.get_by_role("button", name="Sign in")).to_be_visible()
     await page.get_by_role("button", name="Sign in").click()
     
+    clicked_continue = False
     try:
         continue_btn = page.get_by_role("button", name="Continue")
         await expect(continue_btn).to_be_visible(timeout=3000)
         await continue_btn.click()
+        clicked_continue = True
         await page.wait_for_load_state("networkidle")
     except Exception:
         pass
@@ -56,7 +58,15 @@ async def login(playwright: Playwright, username: str, password: str):
         await expect(page.get_by_role("link", name="Display grades")).to_be_visible()
         cookies = await context.cookies()
     except Exception as e:
-        print(f"Login failed: {e}")
+        try:
+            title = await page.title()
+        except Exception:
+            title = "unknown"
+        print(
+            f"Login failed for {username}: ended on {title!r} at {page.url.split('?')[0]} "
+            f"(clicked continue: {clicked_continue}, error: {type(e).__name__})",
+            flush=True,
+        )
         await browser.close()
         return None
     await browser.close()
