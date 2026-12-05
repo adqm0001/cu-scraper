@@ -79,23 +79,37 @@ def build_cookies(cookies):
         cookies_dict[name] = cookie["value"]
     return cookies_dict
 
+TERM_SEASONS = {"Winter": "10", "Summer": "20", "Fall": "30"}
+
+# Carleton skips the term dropdown and shows the grades page directly when only one term is available.
+def find_term_codes(html):
+    soup = BeautifulSoup(html, 'html.parser')
+    select = soup.find('select', {"name": 'term_in'})
+    if select is not None:
+        return [option["value"] for option in select.find_all('option')]
+    hidden = soup.find('input', {"name": 'term_in'})
+    if hidden is not None and hidden.get("value"):
+        return [hidden["value"]]
+    link = re.search(r"term_in=(\d{6})", html)
+    if link:
+        return [link.group(1)]
+    heading = re.search(r"\b(Winter|Summer|Fall)\s+(\d{4})\b", soup.get_text(" "))
+    if heading:
+        return [heading.group(2) + TERM_SEASONS[heading.group(1)]]
+    return []
+
 async def get_terms(cookies):
     cookies_dict = build_cookies(cookies)
     async with httpx.AsyncClient(cookies=cookies_dict) as client:
         response = await client.get("https://central.carleton.ca/prod/bwskogrd.P_ViewTermGrde")
 
-        soup = BeautifulSoup(response.text, 'html.parser')
-        selectObj = soup.find('select', {"name": 'term_in'})
-        if selectObj is None:
+        terms = find_term_codes(response.text)
+        if not terms:
+            soup = BeautifulSoup(response.text, 'html.parser')
             title = soup.title.get_text(strip=True) if soup.title else "no title"
             raise RuntimeError(
                 f"term list missing: got {title!r} (HTTP {response.status_code}) at {str(response.url).split('?')[0]}"
             )
-        optionObj = selectObj.find_all('option')
-        terms = []
-        for tag in optionObj:
-            terms.append(tag["value"])
-
         return terms
 
 def parse_grades_page(html):

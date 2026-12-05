@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from cu_scraper import parse_grades_page
+from cu_scraper import find_term_codes, parse_grades_page
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -87,3 +87,27 @@ def test_parse_grades_page_extracts_program():
     assert program["major"] == "Software Engineering"
     assert program["concentration"] == "Co-operative Option"
     assert program["academicstanding"] == "No Assessment"
+
+
+def test_find_term_codes_reads_dropdown():
+    html = '<select name="term_in"><option value="202630">Fall 2026</option><option value="202610">Winter 2026</option></select>'
+    assert find_term_codes(html) == ["202630", "202610"]
+
+
+def test_find_term_codes_single_term_hidden_input():
+    html = '<title>Final Grades</title><input type="hidden" name="term_in" value="202630">'
+    assert find_term_codes(html) == ["202630"]
+
+
+def test_find_term_codes_single_term_link():
+    html = '<title>Final Grades</title><a href="bwskotrn.P_ViewTermTran?term_in=202630">Transcript</a>'
+    assert find_term_codes(html) == ["202630"]
+
+
+def test_find_term_codes_single_term_heading():
+    html = "<title>Final Grades</title><div class='staticheaders'>Fall 2026</div>"
+    assert find_term_codes(html) == ["202630"]
+
+
+def test_find_term_codes_nothing_found():
+    assert find_term_codes("<title>Something else</title><p>No terms here</p>") == []
