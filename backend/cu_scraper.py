@@ -86,6 +86,11 @@ async def get_terms(cookies):
 
         soup = BeautifulSoup(response.text, 'html.parser')
         selectObj = soup.find('select', {"name": 'term_in'})
+        if selectObj is None:
+            title = soup.title.get_text(strip=True) if soup.title else "no title"
+            raise RuntimeError(
+                f"term list missing: got {title!r} (HTTP {response.status_code}) at {str(response.url).split('?')[0]}"
+            )
         optionObj = selectObj.find_all('option')
         terms = []
         for tag in optionObj:
