@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 import os
 from email_templates import build_grade_email_html, create_email_message
 from db import get_users, check_changes, update_grades, update_last_checked, get_due_emails, mark_email_sent, mark_email_retry, mark_email_failed
-from cu_scraper import info
+from cu_scraper import GradesOnHold, info
 from tokens import FRONTEND_URL, unsubscribe_url
 import asyncio
 import httpx
@@ -116,7 +116,11 @@ async def scrape_user(user, sem):
     password = user["password"]
     email = user["email"]
     async with sem:
-        result = await info(username, password)
+        try:
+            result = await info(username, password)
+        except GradesOnHold:
+            print(f"skipping {username}: grades hidden by a hold on their carleton record", flush=True)
+            return
         if result is None:
             raise RuntimeError("login failed")
         _,_,_,_, fresh_courses,_ = result

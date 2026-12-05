@@ -1,6 +1,6 @@
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
-from cu_scraper import info
+from cu_scraper import GradesOnHold, info
 from db import register as db_register, fetch_and_store_grades, get_user, get_grades as db_get_grades, delete_user as db_delete_user, check_changes, update_grades
 from db import get_user_credentials, update_email as db_update_email, update_password as db_update_password, verify_user_password, get_demo_user_id, set_grade_emails
 from tokens import read_unsubscribe_token, unsubscribe_url
@@ -28,6 +28,7 @@ TRUSTED_HOSTS = [h.strip() for h in os.getenv("TRUSTED_HOSTS", "").split(",") if
 CORS_ORIGINS = [o.strip() for o in os.getenv("CORS_ORIGINS", "").split(",") if o.strip()]
 DEMO_USERNAME = os.getenv("DEMO_USERNAME", "__test_user__")
 DEMO_FORBIDDEN = "demo account cannot be modified"
+GRADES_ON_HOLD = "grades on hold"
 
 limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -85,6 +86,8 @@ async def read_root():
 async def register(request: Request, req: RegisterRequest, background_tasks: BackgroundTasks):
     try:
         result = await db_register(req.username, req.password, req.email)
+    except GradesOnHold:
+        raise HTTPException(status_code=409, detail=GRADES_ON_HOLD)
     except Exception as e:
         print(f"register failed for {req.username}: {type(e).__name__}: {e}")
         raise HTTPException(status_code=502, detail="could not read grades from carleton")
@@ -149,7 +152,10 @@ async def check_grades(request: Request, user_id: Annotated[str, Depends(get_cur
         raise HTTPException(status_code=404, detail="user not found")
     if user_creds["is_test"]:
         raise HTTPException(status_code=403, detail=DEMO_FORBIDDEN)
-    result = await info(user_creds["username"], user_creds["password"])
+    try:
+        result = await info(user_creds["username"], user_creds["password"])
+    except GradesOnHold:
+        raise HTTPException(status_code=409, detail=GRADES_ON_HOLD)
     if result is None:
         return "invalid credentials"
 
@@ -223,7 +229,10 @@ async def update_password(request: Request, req: UpdatePasswordRequest, user_id:
     if user["is_test"]:
         raise HTTPException(status_code=403, detail=DEMO_FORBIDDEN)
 
-    result = await info(user["username"], req.password)
+    try:
+        result = await info(user["username"], req.password)
+    except GradesOnHold:
+        result = True
     if result is None:
         raise HTTPException(status_code=401, detail="invalid credentials")
 

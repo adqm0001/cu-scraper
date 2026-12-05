@@ -36,9 +36,13 @@ export function getAuthErrorMessage(
       return 'Incorrect username or password.';
     case 'username already exists':
       return 'That username is already taken.';
+    case 'grades on hold':
+      return GRADES_ON_HOLD_MSG;
     default:
       return 'Something went wrong. Please try again.';
   }
 }
 
 export const DEMO_RESTRICTED_MSG = 'This action is disabled in demo mode.';
+
+export const GRADES_ON_HOLD_MSG = 'Carleton is hiding your grades because of a hold on your record. Check View Holds in Carleton Central, then try again once it’s cleared.';

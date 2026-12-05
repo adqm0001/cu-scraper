@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from cu_scraper import find_term_codes, parse_grades_page
+from cu_scraper import grades_on_hold, parse_grades_page
 
 FIXTURES = Path(__file__).parent / "fixtures"
 
@@ -89,25 +89,12 @@ def test_parse_grades_page_extracts_program():
     assert program["academicstanding"] == "No Assessment"
 
 
-def test_find_term_codes_reads_dropdown():
-    html = '<select name="term_in"><option value="202630">Fall 2026</option><option value="202610">Winter 2026</option></select>'
-    assert find_term_codes(html) == ["202630", "202610"]
+
+def test_grades_on_hold_detects_carleton_hold_message():
+    html = "<title>Final Grades</title><span class='errortext'>Your grades are not available due to holds on your record</span>"
+    assert grades_on_hold(html)
 
 
-def test_find_term_codes_single_term_hidden_input():
-    html = '<title>Final Grades</title><input type="hidden" name="term_in" value="202630">'
-    assert find_term_codes(html) == ["202630"]
-
-
-def test_find_term_codes_single_term_link():
-    html = '<title>Final Grades</title><a href="bwskotrn.P_ViewTermTran?term_in=202630">Transcript</a>'
-    assert find_term_codes(html) == ["202630"]
-
-
-def test_find_term_codes_single_term_heading():
-    html = "<title>Final Grades</title><div class='staticheaders'>Fall 2026</div>"
-    assert find_term_codes(html) == ["202630"]
-
-
-def test_find_term_codes_nothing_found():
-    assert find_term_codes("<title>Something else</title><p>No terms here</p>") == []
+def test_grades_on_hold_ignores_normal_term_page():
+    html = '<title>Final Grades</title><select name="term_in"><option value="202630">Fall 2026</option></select>'
+    assert not grades_on_hold(html)

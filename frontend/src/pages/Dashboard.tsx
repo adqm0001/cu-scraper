@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router';
 import { type Course } from '../utils/Course.ts';
 import { TermCard } from '../components/TermCard.tsx';
 import { useAuthContext } from '../context/AuthContext.tsx'
-import { isTimeout, QUICK_TIMEOUT, SCRAPE_TIMEOUT, DEMO_RESTRICTED_MSG } from '../utils/errors.ts'
+import { isTimeout, QUICK_TIMEOUT, SCRAPE_TIMEOUT, DEMO_RESTRICTED_MSG, GRADES_ON_HOLD_MSG } from '../utils/errors.ts'
 import { ArrowUpRight, LogOut, RefreshCw, Search, X } from 'lucide-react';
 import './Dashboard.css'
 
@@ -67,6 +67,7 @@ export function Dashboard(){
       });
       if (check.status === 401) { logOut(); return; }
       if (check.status === 403) { showNotification(DEMO_RESTRICTED_MSG); return; }
+      if (check.status === 409) { showNotification(GRADES_ON_HOLD_MSG); return; }
       if (!check.ok) { showNotification('Failed to refresh grades. Please try again.'); return; }
       const response = await fetch(`${import.meta.env.VITE_API_URL}/grades`, {
         method: 'GET',
